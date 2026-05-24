@@ -138,6 +138,24 @@ def crop_by_radar_fov(points_xyz: np.ndarray, radar_fov: Dict[str, float]) -> np
     return points_xyz[radar_fov_mask(points_xyz, radar_fov)]
 
 
+def voxel_downsample_points(points_xyz: np.ndarray, voxel_size: float) -> np.ndarray:
+    """Voxel-grid downsample Nx3 points by replacing each occupied voxel with its centroid."""
+
+    points_xyz = np.asarray(points_xyz, dtype=np.float32)
+    if points_xyz.ndim != 2 or points_xyz.shape[1] != 3:
+        raise ValueError(f"Expected Nx3 points, got shape {points_xyz.shape}")
+    if points_xyz.shape[0] == 0 or voxel_size <= 0:
+        return points_xyz
+
+    voxel_indices = np.floor(points_xyz / float(voxel_size)).astype(np.int64)
+    unique_voxels, inverse = np.unique(voxel_indices, axis=0, return_inverse=True)
+    downsampled = np.zeros((unique_voxels.shape[0], 3), dtype=np.float64)
+    np.add.at(downsampled, inverse, points_xyz)
+    counts = np.bincount(inverse).astype(np.float64)
+    downsampled /= counts[:, None]
+    return downsampled.astype(np.float32)
+
+
 class VoDRadarLidarDataset(Dataset):
     """View-of-Delft radar-LiDAR dataset for radar-native densification.
 
@@ -156,6 +174,7 @@ class VoDRadarLidarDataset(Dataset):
         frame_ids: Optional[Sequence[str]] = None,
         output_frame: str = "radar",
         radar_fov: Optional[Dict[str, float]] = None,
+        lidar_ref_voxel_size: float = 0.0,
         return_torch: bool = False,
     ):
         self.dataset_root = Path(dataset_root).expanduser()
@@ -164,6 +183,7 @@ class VoDRadarLidarDataset(Dataset):
         self.calib_path = _as_path(calib_path, self.dataset_root) if calib_path else self.dataset_root
         self.output_frame = output_frame
         self.radar_fov = {**DEFAULT_RADAR_FOV, **(radar_fov or {})}
+        self.lidar_ref_voxel_size = float(lidar_ref_voxel_size)
         self.return_torch = return_torch
 
         if self.output_frame not in {"radar", "body"}:
@@ -194,17 +214,23 @@ class VoDRadarLidarDataset(Dataset):
         T_lidar_to_radar = self._lidar_to_radar_transform(frame_id)
         lidar_ref = transform_points(lidar, T_lidar_to_radar)
         lidar_ref = crop_by_radar_fov(lidar_ref, self.radar_fov).astype(np.float32)
+        num_lidar_after_fov = int(lidar_ref.shape[0])
+        lidar_ref = voxel_downsample_points(lidar_ref, self.lidar_ref_voxel_size)
 
         self._check_finite("radar", radar, expected_cols=5)
         self._check_finite("lidar_ref", lidar_ref, expected_cols=3)
+        if self.lidar_ref_voxel_size > 0 and lidar_ref.shape[0] > num_lidar_after_fov:
+            raise ValueError("LiDAR voxel downsampling increased point count unexpectedly.")
 
         metadata = {
             "radar_path": str(self.radar_dir / f"{frame_id}.bin"),
             "lidar_path": str(self.lidar_dir / f"{frame_id}.bin"),
             "output_frame": self.output_frame,
             "radar_fov": dict(self.radar_fov),
+            "lidar_ref_voxel_size": self.lidar_ref_voxel_size,
             "num_lidar_before_fov": int(lidar.shape[0]),
-            "num_lidar_after_fov": int(lidar_ref.shape[0]),
+            "num_lidar_after_fov": num_lidar_after_fov,
+            "num_lidar_after_downsample": int(lidar_ref.shape[0]),
         }
 
         if self.return_torch:

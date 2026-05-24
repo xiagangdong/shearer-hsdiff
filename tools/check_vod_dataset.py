@@ -42,6 +42,7 @@ def main():
         frame_ids=cfg.get("sequence_list"),
         output_frame=cfg.get("output_frame", "radar"),
         radar_fov=cfg.get("radar_fov", {}),
+        lidar_ref_voxel_size=cfg.get("lidar_ref_voxel_size", 0.0),
         return_torch=False,
     )
 
@@ -53,15 +54,23 @@ def main():
         lidar_ref = sample["lidar_ref"]
         assert_shape_and_finite("radar", radar, 5)
         assert_shape_and_finite("lidar_ref", lidar_ref, 3)
+        if (
+            sample["metadata"]["lidar_ref_voxel_size"] > 0
+            and sample["metadata"]["num_lidar_after_downsample"] > sample["metadata"]["num_lidar_after_fov"]
+        ):
+            raise AssertionError("LiDAR downsampling increased point count unexpectedly")
         if lidar_ref.shape[0] == 0:
             empty_lidar_ref += 1
         print(
             "frame_id={frame_id} radar_shape={radar_shape} "
-            "lidar_ref_shape={lidar_shape} lidar_before_fov={before}".format(
+            "lidar_ref_shape={lidar_shape} lidar_before_fov={before} "
+            "lidar_after_fov={after_fov} lidar_after_downsample={after_downsample}".format(
                 frame_id=sample["frame_id"],
                 radar_shape=tuple(radar.shape),
                 lidar_shape=tuple(lidar_ref.shape),
                 before=sample["metadata"]["num_lidar_before_fov"],
+                after_fov=sample["metadata"]["num_lidar_after_fov"],
+                after_downsample=sample["metadata"]["num_lidar_after_downsample"],
             )
         )
 

@@ -24,6 +24,7 @@ setup(
         "matplotlib",
         "easydict",
         "open3d",
-        "pillow"
+        "pillow",
+        "PyYAML",
     ],
 )

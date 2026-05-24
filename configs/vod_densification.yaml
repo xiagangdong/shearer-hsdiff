@@ -4,6 +4,10 @@ lidar_dir: lidar/training/velodyne
 calib_path: /mnt/f/dataset/View_of_Delft_dataset_PUBLIC/View_of_Delft_dataset_PUBLIC/view_of_delft_PUBLIC/view_of_delft_PUBLIC
 split_file: /home/xia/radar4motion/catkin_ws/src/Radar4Motion/dataset/clips/delft_24.txt
 output_frame: radar
+lidar_ref_voxel_size: 0.2
+knn_k: 5
+knn_sigma: 0.5
+knn_max_radius: 1.0
 
 radar_fov:
   r_min: 0.0
