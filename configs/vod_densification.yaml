@@ -1,0 +1,14 @@
+dataset_root: /mnt/f/dataset/View_of_Delft_dataset_PUBLIC/View_of_Delft_dataset_PUBLIC/view_of_delft_PUBLIC/view_of_delft_PUBLIC
+radar_dir: radar/training/velodyne
+lidar_dir: lidar/training/velodyne
+calib_path: /mnt/f/dataset/View_of_Delft_dataset_PUBLIC/View_of_Delft_dataset_PUBLIC/view_of_delft_PUBLIC/view_of_delft_PUBLIC
+split_file: /home/xia/radar4motion/catkin_ws/src/Radar4Motion/dataset/clips/delft_24.txt
+output_frame: radar
+
+radar_fov:
+  r_min: 0.0
+  r_max: 120.0
+  azimuth_min_deg: -90.0
+  azimuth_max_deg: 90.0
+  elevation_min_deg: -30.0
+  elevation_max_deg: 30.0
