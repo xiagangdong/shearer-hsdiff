@@ -13,7 +13,7 @@ setup(
         # "Cython",
         "piq==0.7.0",
         "joblib",
-        "albumentations==0.4.3",
+        # "albumentations==0.4.3",
         # "lmdb",
         # "clip @ git+https://github.com/openai/CLIP.git",
         # "mpi4py",

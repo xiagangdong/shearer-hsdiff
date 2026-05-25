@@ -6,8 +6,8 @@ split_file: /home/xia/radar4motion/catkin_ws/src/Radar4Motion/dataset/clips/delf
 output_frame: radar
 lidar_ref_voxel_size: 0.2
 knn_k: 5
-knn_sigma: 0.5
-knn_max_radius: 1.0
+knn_sigma: 1.5
+knn_max_radius: 3.0
 
 radar_fov:
   r_min: 0.0
@@ -16,3 +16,31 @@ radar_fov:
   azimuth_max_deg: 90.0
   elevation_min_deg: -30.0
   elevation_max_deg: 30.0
+
+inference:
+  model_path: diffusion_consistency_radar/checkpoint/edm_280K_Step.pt
+  training_mode: edm
+  image_size: 128
+  max_range: 16.0
+  azimuth_min_deg: -90.0
+  azimuth_max_deg: 90.0
+  generated_threshold: 64.0
+  batch_size: 1
+  steps: 40
+  sampler: heun
+  sigma_min: 0.002
+  sigma_max: 80.0
+  dropout: 0.1
+  num_channels: 64
+  num_heads: 4
+  num_res_blocks: 3
+  attention_resolutions: 32,16,8
+  resblock_updown: true
+  use_fp16: false
+  use_scale_shift_norm: true
+  weight_schedule: karras
+
+inheritance:
+  knn_k: 5
+  knn_sigma: 1.5
+  knn_max_radius: 3.0
